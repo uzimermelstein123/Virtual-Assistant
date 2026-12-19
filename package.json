@@ -1,8 +1,11 @@
 {
-  "name": "streamingavatar",
+  "name": "orderbuddy",
   "version": "1.0.0",
-  "description": "## Pre-Requisites",
-  "main": "index.js",
+  "description": "AI voice ordering assistant with a streaming avatar",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",

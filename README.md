@@ -26,21 +26,31 @@ This repository is a snapshot of that team project. The original repository, wit
 
 The Python files import each other by module name, so run them from inside `python/`.
 
-## Streaming avatar demo
+## Running the web app
 
-### Which Avatars can I use with this project?
+You need [Node.js](https://nodejs.org) 18 or newer, an Azure OpenAI deployment of a chat model, and a LiveAvatar API key.
 
-By default, there are several Public Avatars that can be used in Streaming. (AKA Streaming Avatars.) You can find the Avatar IDs for these Public Avatars by navigating to app.heygen.com/streaming-avatar and clicking 'Select Avatar'.
+1. Install the dependencies: `npm install`
+2. Copy `.env.example` to `.env` and fill in the five values.
+3. Start the server: `npm start`
+4. Open `http://localhost:3000` in Chrome or Edge. The speech recognition used by "Start Listening" does not work in other browsers.
+5. Click **Connect** to start the avatar, then type a message and click **Talk**, or click **Start Listening** and speak.
 
-### Which voices can I use?
+The order appears on the right and is saved to `orders/`. To change the menu, edit `menu.txt`; the server re-reads it on every request.
 
-Most of HeyGen's AI Voices can be used with the Streaming API. To find the Voice IDs that you can use, please use the List Voices v2 endpoint from HeyGen: https://docs.heygen.com/reference/list-voices-v2
+Without the LiveAvatar key the ordering still works: skip **Connect** and the browser's built-in voice reads the replies. The Azure OpenAI values are required.
 
-## Using the Demo
+## Running the Python voice pipeline
 
-1. Open the web browser and enter the `http://localhost:3000`to start the demo.
-2. Click the "New" button to create a new session. The status updates will be displayed on the screen.
-3. After the session is created successfully, click the "Start" button to start streaming the avatar.
-4. To send a task to the avatar, type the text in the provided input field and click the "Repeat Text" button.
-5. In order to use Talk mode, set your **OpenAI** key in **server.js** before starting the server and click "Talk" button
-6. Once done, click the "Close Connection" button to close the session.
+This is a separate, terminal-only version of the assistant. It needs Python 3.10 or newer, a microphone, and an OpenAI API key. On Linux, install PortAudio first (`sudo apt install libportaudio2`). Installing `ffmpeg` makes the spoken replies start faster.
+
+```
+cd python
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+export OPENAI_API_KEY=your-key   # Windows: set OPENAI_API_KEY=your-key
+python orderbuddy_talk_3.py
+```
+
+`orderbuddy_talk_3.py` is the latest version. `python realtime_stt.py --list-devices` lists microphones if the default one is wrong. `dynamo_db_rough.py` additionally needs AWS credentials and a DynamoDB table named `VOA_Interactions`.
