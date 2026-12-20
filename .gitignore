@@ -2,9 +2,3 @@
 node_modules/
 uploads/
 /orders/
-
-# Python
-__pycache__/
-.venv/
-.orderbuddy_memory.json
-reply.wav
