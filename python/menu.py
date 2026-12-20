@@ -1,45 +1,48 @@
-# menu.py — fast-food menu (burgers, fries, shakes, soda) + helpers
+# menu.py — knowledge base for the Python voice pipeline.
+#
+# The menu itself lives in ../knowledge/menu.json, the same file the web app
+# reads, so items, prices, modifiers and the tax rate are defined in one place.
+# This module loads it and offers the lookups the rest of the pipeline uses.
 
-TAX_RATE = 0.07
+import json
+from pathlib import Path
 
-# Canonical menu (sizes/variants -> price)
+MENU_FILE = Path(__file__).resolve().parent.parent / "knowledge" / "menu.json"
+
+with open(MENU_FILE, encoding="utf-8") as _f:
+    _data = json.load(_f)
+
+TAX_RATE = float(_data["taxRate"])
+
+# Canonical menu: category -> item -> price, or item -> {size: price}
 MENU = {
-    "burgers": {
-        "hamburger": 2.49,
-        "cheeseburger": 2.99,
-        "double cheeseburger": 3.99,
-        "big mac": 5.49,
-        "quarter pounder": 5.19,
-    },
-    "sides": {
-        "fries": {"sm": 2.19, "md": 2.49, "lg": 2.79},
-    },
-    "shakes": {
-        "chocolate shake": {"sm": 3.19, "md": 3.69, "lg": 4.19},
-        "vanilla shake":   {"sm": 3.19, "md": 3.69, "lg": 4.19},
-        "strawberry shake":{"sm": 3.19, "md": 3.69, "lg": 4.19},
-    },
-    "drinks": {
-        "soda": {"sm": 1.49, "md": 1.79, "lg": 1.99},
+    category["id"]: {
+        item["name"]: (dict(item["prices"]) if "prices" in item else float(item["price"]))
+        for item in category["items"]
     }
+    for category in _data["categories"]
 }
 
-# Allowed size aliases
-ALIASES = {
-    "small": "sm", "sm": "sm",
-    "medium": "md", "md": "md",
-    "large": "lg", "lg": "lg",
+# Spoken names that mean a menu item ("fry" -> "fries")
+ITEM_ALIASES = {
+    alias: item["name"]
+    for category in _data["categories"]
+    for item in category["items"]
+    for alias in item.get("aliases", [])
 }
 
-# Allowed modifiers for simple customization
-# (We keep these lightweight and text-only; they do not change price.)
-MODIFIERS = {
-    "no onions", "extra onions",
-    "no pickles", "extra pickles",
-    "no cheese", "extra cheese",
-    "no ketchup", "extra ketchup",
-    "no mustard", "extra mustard",
-}
+# Size words -> size key ("small" -> "sm")
+ALIASES = {}
+for _size in _data["sizes"]:
+    ALIASES[_size["name"]] = _size["id"]
+    ALIASES[_size["id"]] = _size["id"]
+
+SIZE_KEYS = {size["id"] for size in _data["sizes"]}
+SIZE_NAMES = {size["id"]: size["name"] for size in _data["sizes"]}
+
+# Allowed modifiers for simple customization (text only; they do not change price).
+MODIFIER_LIST = list(_data["modifiers"])   # in menu order
+MODIFIERS = set(MODIFIER_LIST)
 
 def norm(s: str) -> str:
     return " ".join((s or "").lower().strip().split())
@@ -60,8 +63,6 @@ def options_for(item: str) -> list[str]:
         return []
     opts = MENU[cat][item]
     return list(opts.keys()) if isinstance(opts, dict) else []
-
-SIZE_KEYS = {"sm", "md", "lg"}
 
 def size_keys_for(item: str) -> set[str]:
     return set(options_for(item)) & SIZE_KEYS

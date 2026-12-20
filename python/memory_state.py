@@ -5,16 +5,18 @@ from typing import Dict, Any, List
 MEMO_PATH = ".orderbuddy_memory.json"
 
 class ConversationMemory:
-    def __init__(self, user_id: str = "default"):
+    def __init__(self, user_id: str = "default", path: str = MEMO_PATH):
         self.user_id = user_id
-        self.prefs: Dict[str, Any] = {"default_milk": None, "default_size": None}
+        self.path = path
+        self.prefs: Dict[str, Any] = {"default_size": None}
         self.summary: List[str] = []  # rolling bullets for LLM
         self.load()
 
     def load(self):
-        if os.path.exists(MEMO_PATH):
+        if os.path.exists(self.path):
             try:
-                data = json.load(open(MEMO_PATH, "r", encoding="utf-8"))
+                with open(self.path, "r", encoding="utf-8") as f:
+                    data = json.load(f)
                 user = data.get(self.user_id, {})
                 self.prefs.update(user.get("prefs", {}))
                 self.summary = user.get("summary", [])
@@ -23,19 +25,18 @@ class ConversationMemory:
 
     def save(self):
         data = {}
-        if os.path.exists(MEMO_PATH):
+        if os.path.exists(self.path):
             try:
-                data = json.load(open(MEMO_PATH, "r", encoding="utf-8"))
+                with open(self.path, "r", encoding="utf-8") as f:
+                    data = json.load(f)
             except Exception:
                 data = {}
         data[self.user_id] = {"prefs": self.prefs, "summary": self.summary[-40:]}
-        with open(MEMO_PATH, "w", encoding="utf-8") as f:
+        with open(self.path, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
 
     def learn_prefs_from_item(self, item):
-        # opportunistic: if user keeps asking for same milk/size, remember
-        if getattr(item, "milk", None):
-            self.prefs["default_milk"] = item.milk
+        # opportunistic: remember the size the customer last asked for
         if getattr(item, "size_or_variant", None) in {"sm", "md", "lg"}:
             self.prefs["default_size"] = item.size_or_variant
 
@@ -48,8 +49,6 @@ class ConversationMemory:
     def system_suffix(self) -> str:
         # Feed to system prompt to stabilize memory/context
         pref_bits = []
-        if self.prefs.get("default_milk"):
-            pref_bits.append(f"default milk: {self.prefs['default_milk']}")
         if self.prefs.get("default_size"):
             pref_bits.append(f"default drink size: {self.prefs['default_size']}")
         memo = "; ".join(pref_bits) or "no defaults known"
