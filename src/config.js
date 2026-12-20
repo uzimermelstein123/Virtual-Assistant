@@ -1,26 +1,35 @@
 'use strict';
 
-// Settings read from the environment (see .env.example). Keys are never
-// written in code.
+// Settings read from the environment (see .env.example). This is the only
+// place that decides which provider each part uses. Keys are never written
+// in code.
 
-const DEFAULT_AVATAR_ID = '513fd1b7-7ef9-466d-9af2-344e51eeb833';
+const path = require('path');
+const { selectProvider } = require('./providers');
+const { llmProviders } = require('./agent/llm');
+const { avatarProviders } = require('./avatar');
 
+const PROJECT_ROOT = path.join(__dirname, '..');
+
+/**
+ * @returns {{
+ *   port: number,
+ *   menuFile: string,
+ *   llm: {provider: string, options: object}|null,
+ *   avatar: {provider: string, options: object}|null,
+ *   problems: string[]
+ * }}
+ */
 function loadConfig(env = process.env) {
-  const llm = {
-    endpoint: env.AZURE_OPENAI_ENDPOINT,
-    apiKey: env.AZURE_OPENAI_KEY,
-    deployment: env.AZURE_OPENAI_DEPLOYMENT,
-    apiVersion: env.AZURE_OPENAI_API_VERSION,
-  };
-  const avatar = {
-    apiKey: env.LIVE_AVATAR_API_KEY,
-    defaultAvatarId: env.LIVE_AVATAR_AVATAR_ID || DEFAULT_AVATAR_ID,
-  };
+  const llm = selectProvider({ envVar: 'LLM_PROVIDER', providers: llmProviders, env });
+  const avatar = selectProvider({ envVar: 'AVATAR_PROVIDER', providers: avatarProviders, env, off: ['none'] });
   return {
     port: Number(env.PORT) || 3000,
-    llm: Object.values(llm).every(Boolean) ? llm : null,
-    avatar: avatar.apiKey ? avatar : null,
+    menuFile: path.resolve(PROJECT_ROOT, env.MENU_FILE || path.join('knowledge', 'menu.json')),
+    llm: llm.choice,
+    avatar: avatar.choice,
+    problems: [llm.problem, avatar.problem].filter(Boolean),
   };
 }
 
-module.exports = { loadConfig };
+module.exports = { loadConfig, PROJECT_ROOT };

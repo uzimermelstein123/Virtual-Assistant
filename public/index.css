@@ -242,3 +242,8 @@ input[type='text'] {
 .show {
   display: flex;
 }
+
+/* The hidden attribute must win over the display rules above */
+[hidden] {
+  display: none !important;
+}

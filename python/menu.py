@@ -2,12 +2,17 @@
 #
 # The menu itself lives in ../knowledge/menu.json, the same file the web app
 # reads, so items, prices, modifiers and the tax rate are defined in one place.
+# Swap the file (see MENU_FILE below) and the whole pipeline follows.
 # This module loads it and offers the lookups the rest of the pipeline uses.
 
 import json
+import os
 from pathlib import Path
 
-MENU_FILE = Path(__file__).resolve().parent.parent / "knowledge" / "menu.json"
+# Set MENU_FILE to use a different menu (a path relative to the repository
+# root, or an absolute one). The web app honours the same variable.
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+MENU_FILE = _REPO_ROOT / os.getenv("MENU_FILE", os.path.join("knowledge", "menu.json"))
 
 with open(MENU_FILE, encoding="utf-8") as _f:
     _data = json.load(_f)

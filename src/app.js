@@ -16,7 +16,7 @@ const MAX_MESSAGE_LENGTH = 500;
  * @param {object} deps
  * @param {{current: () => object}} deps.menuSource   knowledge base
  * @param {{interpret: Function}|null} deps.interpreter  agent, or null when no model is configured
- * @param {{startSession: Function, stopSession: Function}|null} deps.avatar  or null when not configured
+ * @param {{name: string, startSession: Function, stopSession: Function}|null} deps.avatar  or null for browser voice
  * @param {{create: Function, get: Function}} deps.sessions
  * @param {{save: Function}|null} deps.receipts
  */
@@ -44,8 +44,9 @@ function createApp({ menuSource, interpreter, avatar, sessions, receipts, log = 
     return session;
   }
 
-  app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, agent: Boolean(interpreter), avatar: Boolean(avatar) });
+  // What the page needs to know about how the server is set up.
+  app.get('/api/config', (_req, res) => {
+    res.json({ agent: Boolean(interpreter), avatar: avatar ? avatar.name : 'browser-voice' });
   });
 
   // ── Knowledge base ──
@@ -81,9 +82,7 @@ function createApp({ menuSource, interpreter, avatar, sessions, receipts, log = 
     if (!text) return res.status(400).json({ error: 'Message text is required' });
     if (text.length > MAX_MESSAGE_LENGTH) return res.status(400).json({ error: 'Message is too long' });
     if (!interpreter) {
-      return res
-        .status(503)
-        .json({ error: 'The ordering assistant is not configured. Set the Azure OpenAI values in .env.' });
+      return res.status(503).json({ error: 'The ordering assistant is not configured. Set a language model in .env.' });
     }
     try {
       const { speech } = await interpreter.interpret(session, text, menuSource.current());
@@ -96,8 +95,7 @@ function createApp({ menuSource, interpreter, avatar, sessions, receipts, log = 
 
   // ── Avatar ──
   app.post('/api/avatar/sessions', async (req, res) => {
-    if (!avatar)
-      return res.status(503).json({ error: 'The avatar is not configured. Set LIVE_AVATAR_API_KEY in .env.' });
+    if (!avatar) return res.status(503).json({ error: 'No avatar is configured.' });
     try {
       res.json(await avatar.startSession(req.body?.avatar_id));
     } catch (err) {
@@ -107,7 +105,7 @@ function createApp({ menuSource, interpreter, avatar, sessions, receipts, log = 
   });
 
   app.post('/api/avatar/sessions/stop', async (req, res) => {
-    if (!avatar) return res.status(503).json({ error: 'The avatar is not configured.' });
+    if (!avatar) return res.status(503).json({ error: 'No avatar is configured.' });
     const sessionId = req.body?.session_id;
     if (!sessionId) return res.status(400).json({ error: 'session_id required' });
     try {

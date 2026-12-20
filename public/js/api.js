@@ -16,6 +16,9 @@ async function request(method, url, body) {
 }
 
 export const api = {
+  // How the server is set up: { agent: boolean, avatar: '<provider name>' }
+  getConfig: () => request('GET', '/api/config'),
+
   // Knowledge base
   getMenu: () => request('GET', '/api/menu'),
 

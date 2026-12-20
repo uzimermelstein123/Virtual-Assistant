@@ -1,11 +1,14 @@
 'use strict';
 
-// Avatar: the server side of the LiveAvatar streaming avatar. It opens and
-// closes avatar sessions and hands the browser what it needs to join the
-// video room. It knows nothing about the menu or the order: the avatar only
-// ever receives text to speak (see public/js/avatar.js).
+// LiveAvatar streaming avatar, server side. It opens and closes avatar
+// sessions and hands the browser what it needs to join the video room. It
+// knows nothing about the menu or the order: the avatar only ever receives
+// text to speak (see public/js/avatars/liveavatar.js for the browser side).
+
+const { missingFrom } = require('../providers');
 
 const DEFAULT_BASE_URL = 'https://api.liveavatar.com';
+const DEFAULT_AVATAR_ID = '513fd1b7-7ef9-466d-9af2-344e51eeb833';
 
 class AvatarError extends Error {
   constructor(message, detail) {
@@ -59,7 +62,20 @@ function createLiveAvatarClient({ apiKey, defaultAvatarId, baseUrl = DEFAULT_BAS
     return stopped.data;
   }
 
-  return { startSession, stopSession };
+  return { name: 'liveavatar', startSession, stopSession };
 }
 
-module.exports = { createLiveAvatarClient, AvatarError };
+module.exports = {
+  name: 'liveavatar',
+  label: 'LiveAvatar',
+
+  settings(env) {
+    return {
+      options: { apiKey: env.LIVE_AVATAR_API_KEY, defaultAvatarId: env.LIVE_AVATAR_AVATAR_ID || DEFAULT_AVATAR_ID },
+      missing: missingFrom(env, ['LIVE_AVATAR_API_KEY']),
+    };
+  },
+
+  create: createLiveAvatarClient,
+  AvatarError,
+};

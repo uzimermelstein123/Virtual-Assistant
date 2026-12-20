@@ -8,8 +8,7 @@ const path = require('path');
 const { createApp } = require('../src/app');
 const { createMenuSource } = require('../src/knowledge/menu');
 const { createInterpreter } = require('../src/agent/interpreter');
-const { createLiveAvatarClient } = require('../src/avatar/liveavatar');
-const { createAzureChat } = require('../src/agent/llm');
+const { avatarProviders } = require('../src/avatar');
 const { createSessionStore } = require('../src/orders/sessions');
 const { createReceiptStore } = require('../src/orders/receipts');
 
@@ -97,11 +96,11 @@ test('rejects bad requests', async (t) => {
 
 test('explains when the agent or the avatar is not configured', async (t) => {
   const { call } = await start(t);
-  assert.deepEqual((await call('GET', '/api/health')).json, { ok: true, agent: false, avatar: false });
+  assert.deepEqual((await call('GET', '/api/config')).json, { agent: false, avatar: 'browser-voice' });
   const { id } = (await call('POST', '/api/orders')).json.order;
   const message = await call('POST', `/api/orders/${id}/messages`, { text: 'hi' });
   assert.equal(message.status, 503);
-  assert.match(message.json.error, /Azure OpenAI/);
+  assert.match(message.json.error, /language model/);
   assert.equal((await call('POST', '/api/avatar/sessions', {})).status, 503);
 });
 
@@ -127,8 +126,10 @@ test('the avatar client starts and stops LiveAvatar sessions', async (t) => {
         : { stopped: true };
     return { ok: true, json: async () => data };
   };
-  const avatar = createLiveAvatarClient({ apiKey: 'key', defaultAvatarId: 'default-avatar', fetchImpl });
+  const avatar = avatarProviders.liveavatar.create({ apiKey: 'key', defaultAvatarId: 'default-avatar', fetchImpl });
   const { call } = await start(t, { avatar });
+
+  assert.deepEqual((await call('GET', '/api/config')).json, { agent: false, avatar: 'liveavatar' });
 
   const started = await call('POST', '/api/avatar/sessions', {});
   assert.deepEqual(started.json, {
@@ -147,38 +148,8 @@ test('the avatar client starts and stops LiveAvatar sessions', async (t) => {
 
 test('the avatar client reports a refused session', async (t) => {
   const fetchImpl = async () => ({ ok: false, json: async () => ({ message: 'bad key' }) });
-  const { call } = await start(t, { avatar: createLiveAvatarClient({ apiKey: 'bad', fetchImpl }) });
+  const { call } = await start(t, { avatar: avatarProviders.liveavatar.create({ apiKey: 'bad', fetchImpl }) });
   const started = await call('POST', '/api/avatar/sessions', {});
   assert.equal(started.status, 502);
   assert.match(started.json.error, /Failed to create session token/);
-});
-
-test('the Azure client sends the expected request and reads the reply', async () => {
-  let sent;
-  const chat = createAzureChat({
-    endpoint: 'https://example.openai.azure.com/',
-    apiKey: 'secret',
-    deployment: 'gpt',
-    apiVersion: '2024-06-01',
-    fetchImpl: async (url, options) => {
-      sent = { url, headers: options.headers, body: JSON.parse(options.body) };
-      return { ok: true, json: async () => ({ choices: [{ message: { content: 'hello' } }] }) };
-    },
-  });
-  assert.equal(await chat([{ role: 'user', content: 'hi' }]), 'hello');
-  assert.equal(
-    sent.url,
-    'https://example.openai.azure.com/openai/deployments/gpt/chat/completions?api-version=2024-06-01',
-  );
-  assert.equal(sent.headers['api-key'], 'secret');
-  assert.deepEqual(sent.body.messages, [{ role: 'user', content: 'hi' }]);
-
-  const failing = createAzureChat({
-    endpoint: 'https://x',
-    apiKey: 'k',
-    deployment: 'd',
-    apiVersion: 'v',
-    fetchImpl: async () => ({ ok: false, status: 401, text: async () => 'denied' }),
-  });
-  await assert.rejects(failing([]), /Azure OpenAI returned 401/);
 });

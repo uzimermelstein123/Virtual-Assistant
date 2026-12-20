@@ -1,6 +1,7 @@
-// Speech in and out using the browser: continuous speech recognition for the
-// customer, and the browser's own voice as a fallback when no avatar is
-// connected.
+// Speech input: continuous speech recognition in the browser. To use a
+// different speech-to-text service, write another module with the same
+// createListener({ onTranscript, onState, onError }) -> { start, stop, listening }
+// and import it in app.js instead.
 
 /**
  * @param {object} options
@@ -61,10 +62,4 @@ export function createListener({ onTranscript, onState, onError }) {
       return listening;
     },
   };
-}
-
-export function speakWithBrowserVoice(text) {
-  if (!window.speechSynthesis) return;
-  window.speechSynthesis.cancel();
-  window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
 }

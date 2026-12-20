@@ -1,11 +1,11 @@
-// The page: connects the buttons and panels to the three parts.
-//   api.js    -> the server (menu, orders, agent)
-//   avatar.js -> the streaming avatar
-//   speech.js -> the microphone and the browser voice
+// The page: connects the buttons and panels to the parts.
+//   api.js      -> the server (menu, orders, agent)
+//   avatars/    -> whichever avatar the server is set up for
+//   speech.js   -> the microphone
 
 import { api } from './api.js';
-import { createAvatar } from './avatar.js';
-import { createListener, speakWithBrowserVoice } from './speech.js';
+import { createAvatar, createBrowserVoice } from './avatars/index.js';
+import { createListener } from './speech.js';
 
 const $ = (selector) => document.querySelector(selector);
 const statusEl = $('#status');
@@ -44,22 +44,29 @@ const AVATAR_LABELS = {
   speaking: 'Speaking…',
 };
 
-const avatar = createAvatar({
-  videoEl,
-  onLog: log,
-  onState(state) {
-    const live = state === 'connected' || state === 'speaking';
-    connectionStatusEl.textContent = AVATAR_LABELS[state];
-    connectBtn.disabled = state !== 'disconnected';
-    disconnectBtn.disabled = !live;
-    videoEl.style.display = live ? 'block' : 'none';
-    avatarPlaceholder.style.display = live ? 'none' : 'flex';
-  },
-});
+// The avatar is chosen by the server's settings (GET /api/config). Until that
+// answer arrives, and whenever a video avatar is not connected, the browser
+// voice speaks instead.
+const browserVoice = createBrowserVoice();
+let avatar = browserVoice;
+
+function showAvatarState(state) {
+  const live = state === 'connected' || state === 'speaking';
+  connectionStatusEl.textContent = AVATAR_LABELS[state];
+  connectBtn.disabled = state !== 'disconnected';
+  disconnectBtn.disabled = !live;
+  videoEl.style.display = live ? 'block' : 'none';
+  avatarPlaceholder.style.display = live ? 'none' : 'flex';
+}
+
+function useAvatar(name) {
+  avatar = createAvatar(name, { videoEl, onLog: log, onState: showAvatarState });
+  connectBtn.hidden = disconnectBtn.hidden = connectionStatusEl.hidden = !avatar.hasVideo;
+  avatarPlaceholder.textContent = avatar.hasVideo ? 'Connect to see the avatar' : 'Voice only: no avatar is set up';
+}
 
 function say(text) {
-  if (avatar.connected) avatar.speak(text);
-  else speakWithBrowserVoice(text);
+  (avatar.connected ? avatar : browserVoice).speak(text);
 }
 
 connectBtn.addEventListener('click', async () => {
@@ -150,6 +157,18 @@ api
   .then((menu) => (menuDisplay.textContent = menu.text))
   .catch(() => (menuDisplay.textContent = 'Failed to load menu.'));
 
-ensureOrder().catch(() => log('Could not reach the server.'));
+api
+  .getConfig()
+  .then((config) => {
+    useAvatar(config.avatar);
+    if (!config.agent)
+      log('No language model is set up on the server yet, so orders cannot be taken. See .env.example.');
+    log(
+      avatar.hasVideo
+        ? 'Type an order and press Talk, or click Start Listening. Click Connect to bring up the avatar.'
+        : 'Type an order and press Talk, or click Start Listening.',
+    );
+  })
+  .catch(() => log('Could not reach the server.'));
 
-log('Type an order and press Talk, or click Start Listening. Click Connect to bring up the avatar.');
+ensureOrder().catch(() => {});

@@ -1,8 +1,8 @@
-// Avatar: the streaming avatar in the browser. It joins the LiveAvatar video
-// room, shows the video and speaks the text it is given. It knows nothing
-// about the menu or the order.
+// LiveAvatar streaming avatar, browser side. It joins the video room, shows
+// the video and speaks the text it is given. It knows nothing about the menu
+// or the order.
 
-import { api } from './api.js';
+import { api } from '../api.js';
 
 const COMMAND_TOPIC = 'agent-control';
 const RESPONSE_TOPIC = 'agent-response';
@@ -13,7 +13,7 @@ const RESPONSE_TOPIC = 'agent-response';
  * @param {(state: 'disconnected'|'connecting'|'connected'|'speaking') => void} options.onState
  * @param {(message: string) => void} options.onLog
  */
-export function createAvatar({ videoEl, onState, onLog }) {
+export function createLiveAvatar({ videoEl, onState, onLog }) {
   let room = null;
   let sessionId = null;
   let connected = false;
@@ -104,6 +104,8 @@ export function createAvatar({ videoEl, onState, onLog }) {
   }
 
   return {
+    name: 'liveavatar',
+    hasVideo: true,
     connect,
     disconnect,
     speak,
