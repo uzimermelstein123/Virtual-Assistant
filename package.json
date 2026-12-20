@@ -4,10 +4,10 @@
   "description": "AI voice ordering assistant with a streaming avatar",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test",
+    "format": "prettier --write \"**/*.{js,json,css,html}\""
   },
-  "keywords": [],
-  "author": "",
   "license": "ISC",
   "dependencies": {
     "dotenv": "^16.4.5",
@@ -15,5 +15,8 @@
   },
   "devDependencies": {
     "prettier": "^3.2.4"
+  },
+  "engines": {
+    "node": ">=18"
   }
 }

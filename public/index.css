@@ -140,14 +140,28 @@ button:hover {
   background-color: #388e3c;
 }
 
-.primary-btn { background-color: #1976d2; }
-.primary-btn:hover { background-color: #1565c0; }
+.primary-btn {
+  background-color: #1976d2;
+}
+.primary-btn:hover {
+  background-color: #1565c0;
+}
 
-.danger-btn { background-color: #e53935; }
-.danger-btn:hover { background-color: #b71c1c; }
-.danger-btn:disabled { background-color: #bdbdbd; cursor: not-allowed; }
+.danger-btn {
+  background-color: #e53935;
+}
+.danger-btn:hover {
+  background-color: #b71c1c;
+}
+.danger-btn:disabled {
+  background-color: #bdbdbd;
+  cursor: not-allowed;
+}
 
-button:disabled { background-color: #bdbdbd; cursor: not-allowed; }
+button:disabled {
+  background-color: #bdbdbd;
+  cursor: not-allowed;
+}
 
 .status-badge {
   padding: 4px 12px;
@@ -217,8 +231,14 @@ input[type='text'] {
   height: 36px;
 }
 
-.clear-btn:hover { background-color: #b71c1c; }
+.clear-btn:hover {
+  background-color: #b71c1c;
+}
 
 /* ── Visibility helpers ── */
-.hide { display: none !important; }
-.show { display: flex; }
+.hide {
+  display: none !important;
+}
+.show {
+  display: flex;
+}
