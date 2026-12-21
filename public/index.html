@@ -1,6 +1,8 @@
 <!doctype html>
 <html>
   <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>OrderBuddy</title>
     <link rel="stylesheet" href="index.css" />
     <link rel="icon" href="./favicon.ico" />
@@ -36,7 +38,7 @@
         <div class="actionRow">
           <label>
             Message
-            <input id="taskInput" type="text" placeholder="Type something or use Record Speech..." />
+            <input id="taskInput" type="text" placeholder="Type an order or use Start Listening..." />
           </label>
           <div class="btn-group">
             <button id="talkBtn">Talk</button>
@@ -44,7 +46,7 @@
           </div>
         </div>
 
-        <p id="status"></p>
+        <div id="status" aria-live="polite"></div>
       </div>
 
       <!-- Right: live order -->
@@ -55,6 +57,6 @@
       </div>
     </div>
 
-    <script type="module" src="index.js"></script>
+    <script type="module" src="js/app.js"></script>
   </body>
 </html>

@@ -1,0 +1,81 @@
+{
+  "restaurant": "OrderBuddy",
+  "taxRate": 0.07,
+  "sizes": [
+    { "id": "sm", "name": "small" },
+    { "id": "md", "name": "medium" },
+    { "id": "lg", "name": "large" }
+  ],
+  "categories": [
+    {
+      "id": "burgers",
+      "name": "Burgers",
+      "icon": "🍔",
+      "items": [
+        { "name": "hamburger", "price": 2.49 },
+        { "name": "cheeseburger", "price": 2.99 },
+        { "name": "double cheeseburger", "price": 3.99 },
+        { "name": "big mac", "price": 5.49 },
+        { "name": "quarter pounder", "price": 5.19 }
+      ]
+    },
+    {
+      "id": "sides",
+      "name": "Sides",
+      "icon": "🍟",
+      "items": [
+        {
+          "name": "fries",
+          "aliases": ["fry", "french fries"],
+          "prices": { "sm": 2.19, "md": 2.49, "lg": 2.79 }
+        }
+      ]
+    },
+    {
+      "id": "drinks",
+      "name": "Drinks",
+      "icon": "🥤",
+      "items": [
+        {
+          "name": "soda",
+          "aliases": ["soft drink"],
+          "prices": { "sm": 1.49, "md": 1.79, "lg": 1.99 }
+        }
+      ]
+    },
+    {
+      "id": "shakes",
+      "name": "Shakes",
+      "icon": "🍦",
+      "items": [
+        {
+          "name": "chocolate shake",
+          "aliases": ["chocolate milkshake"],
+          "prices": { "sm": 3.19, "md": 3.69, "lg": 4.19 }
+        },
+        {
+          "name": "vanilla shake",
+          "aliases": ["vanilla milkshake"],
+          "prices": { "sm": 3.19, "md": 3.69, "lg": 4.19 }
+        },
+        {
+          "name": "strawberry shake",
+          "aliases": ["strawberry milkshake"],
+          "prices": { "sm": 3.19, "md": 3.69, "lg": 4.19 }
+        }
+      ]
+    }
+  ],
+  "modifiers": [
+    "no onions",
+    "extra onions",
+    "no pickles",
+    "extra pickles",
+    "no cheese",
+    "extra cheese",
+    "no ketchup",
+    "extra ketchup",
+    "no mustard",
+    "extra mustard"
+  ]
+}
