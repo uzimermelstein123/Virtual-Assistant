@@ -56,6 +56,14 @@ test('serves the page and the menu from the knowledge base', async (t) => {
   assert.equal(menu.json.taxRate, 0.07);
 });
 
+test('the page is laid out for phones as well as desktops', async (t) => {
+  const { call } = await start(t);
+  const page = (await call('GET', '/')).text;
+  assert.match(page, /<meta name="viewport" content="width=device-width, initial-scale=1" \/>/);
+  const css = (await call('GET', '/index.css')).text;
+  assert.match(css, /@media \(max-width: 820px\)/);
+});
+
 test('does not serve server files', async (t) => {
   const { call } = await start(t);
   for (const url of ['/server.js', '/package.json', '/.env', '/src/app.js', '/knowledge/menu.json']) {
